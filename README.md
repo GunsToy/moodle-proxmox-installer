@@ -73,10 +73,16 @@ update --check    # only show what is new
 
 Before Moodle itself changes, the site goes into maintenance mode and the database and Moodle code are backed up to `/var/backups/moodle` (the newest 3 are kept). `config.php` and add-on plugins are carried over to the new code. If the Moodle upgrade fails, the previous code and database are put back. Course files in `/var/moodledata` are not part of that backup; keep the container in your Proxmox backups.
 
-For a container installed before the `update` command existed, add it with:
+For a container installed before the `update` command existed, run this inside the container to add it:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/GunsToy/moodle-proxmox-installer/main/moodle-update.sh -o /usr/local/sbin/moodle-update.sh && chmod 755 /usr/local/sbin/moodle-update.sh
+cat > /usr/local/bin/update <<'UPDATE'
+#!/usr/bin/env bash
+# Checks for and installs Moodle, PHP, MariaDB, Ubuntu and Composer updates (update --check: only show them).
+script="$(curl -fsSL https://raw.githubusercontent.com/GunsToy/moodle-proxmox-installer/main/moodle-update.sh)" ||
+  { echo "Could not download the update script from GitHub." >&2; exit 1; }
+exec bash -c "$script" update "$@"
+UPDATE
+chmod 755 /usr/local/bin/update
 ```
 
-and run `moodle-update.sh` (or `moodle-update.sh --check`).
